@@ -690,8 +690,9 @@ void main() {
     var t = S.t, i = S.etape, E = ETAPES[borne(i, 0, 7)], libre = vue.libre && pres1, moi = false;
     if (libre) {
       if (pres1 === "elle") etiquette(C.elle, nombre(motsElle.n), C.motsElle, OR); else if (pres1 === "lui") etiquette(C.moi, nombre(4011), C.unite, OR); else { E = ETAPES.filter(function (e) { return e.id === pres1; })[0]; etiquette(C.noms[pres1], nombre(E.bpm), C.unite, E.c); }
-    } else if (S.fin) { moi = proche > 0.12; if (moi) etiquette(C.moi, nombre(Math.round(bpmVif)), C.unite, couleurMoi(bpmVif)); }
-    else if (i === 8) { var b = bpmMoi(t); etiquette(C.moi, nombre(Math.round(b)), C.unite, couleurMoi(b)); }
+    } else if (S.fin) { moi = proche > 0.12; if (moi) etiquette(C.moi, nombre(Math.round(bpmVif)), C.unite, couleurMoi(bpmVif)); else if (t < T.eclat + 1) etiquette(C.moi, nombre(COUPS[4]), C.unite, couleurMoi(COUPS[4])); }
+    else if (i === 8) { var x = t - T.moi, b = bpmMoi(T.moi + (x > 3 ? 3 + (x - 3) * 1.3 : x));      // le sommet reste lisible un instant
+      etiquette(C.moi, nombre(Math.round(b)), C.unite, couleurMoi(b)); }
     else if (t >= T.attente) etiquette(C.prochain, String(28 - Math.floor(t - T.attente)), C.secondes, E.c);
     else { var a = i > 0 ? ETAPES[i - 1].bpm : 77, k = doux ? 1 : lisse((t - E.t) / 0.5); etiquette(C.noms[E.id], nombre(Math.round(Math.exp(mix(Math.log(a), Math.log(E.bpm), k)))), C.unite, E.c); }
     montrer("etiquette", libre || moi || (!S.fin && t >= 1.75)); montrer("finale", S.fin && !libre && !moi && t > T.eclat + 0.25); montrer("legende", !!C.lune && t > T.etoile + 0.1 && t < T.moi + 1.1);
