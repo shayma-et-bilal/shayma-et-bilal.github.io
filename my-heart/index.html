@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0e22">
+<title>My heart</title>
+<meta name="description" content="Pose ton doigt sur mon cœur.">
+<meta property="og:title" content="My heart">
+<meta property="og:description" content="Pose ton doigt sur mon cœur.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shayma-et-bilal.github.io/my-heart/">
+<meta property="og:image" content="https://shayma-et-bilal.github.io/my-heart/images/lien.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21C5 15.500 2 12 2 8.200 2 5.300 4.200 3.300 6.900 3.300c2 0 3.900 1.100 5.100 3.100 1.200-2 3.100-3.100 5.100-3.100C19.800 3.300 22 5.300 22 8.200c0 3.800-3 7.300-10 12.800z' fill='%23e9d3a1'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Great+Vibes&family=Nunito:wght@500;800&display=swap">
+<link rel="stylesheet" href="coeur.css?v=1">
+</head>
+<body class="accueil">
+<canvas id="ciel" role="img" tabindex="-1"></canvas>
+
+<!-- Accueil : elle touche son cœur. Un téléphone ne joue du son qu'après un toucher. -->
+<main id="accueil">
+  <h1 id="titre"></h1>
+  <p id="pour"></p>
+  <button type="button" id="coeur" disabled><span class="lecteur-seul">Toucher le cœur pour commencer</span></button>
+  <p id="invite" aria-live="polite"></p>
+</main>
+
+<!-- Pendant le film : qui, et à combien bat son cœur -->
+<div id="etiquette" aria-hidden="true">
+  <p id="qui"></p>
+  <p id="bpm"></p>
+  <p id="unite"></p>
+</div>
+<div id="finale" aria-hidden="true"><p id="fin1"></p><p id="fin2"></p></div>
+<p id="legende" aria-hidden="true"></p>
+<p id="annonce" class="lecteur-seul" aria-live="polite"></p>
+
+<button type="button" class="lien passer" id="passer">Passer</button>
+<button type="button" class="lien muet" id="muet" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="ondes" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="croix" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<audio id="son" preload="auto"></audio>
+
+<!-- À la fin -->
+<footer id="pied">
+  <p id="aide"></p>
+  <div class="boutons">
+    <button type="button" class="lien" id="revoir">Revoir</button>
+    <button type="button" class="lien" id="zoomer">Zoomer</button>
+  </div>
+</footer>
+
+<script src="contenu.js?v=1"></script>
+<script src="mesures.js?v=1"></script>
+<script src="coeur.js?v=1"></script>
+</body>
+</html>
