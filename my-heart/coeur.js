@@ -26,6 +26,9 @@
   var FENETRE = 2.6;                                                   // secondes visibles sur le tracé du cœur
   var doux = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fige = /#t=([\d.]+)/.exec(location.hash); fige = fige ? +fige[1] : null;
+  // Tant que le code n'est pas tapé, son cœur dort en haut de l'écran. Chaque chiffre le fait battre et allume une part de ses mots.
+  var V = window.VERROU || { ferme: false, part: 1, touche: -1e4 }, ouvert = !V.ferme;
+  var veille = { plein: ouvert ? 1 : 0, haut: ouvert ? 9 : -1.5, front: 0, place: ouvert ? 1 : 0, coup: -1e4, part: 0 };   // haut : jusqu'où monte la lumière dans le cœur ; place : 0 au-dessus du code, 1 à sa place
 
   function borne(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function mix(a, b, k) { return a + (b - a) * k; }
@@ -176,7 +179,7 @@ void main() {
 }`;
   var VS_MOTS = ENTETE + VENT + `
 layout(location=0) in vec2 aCoin; layout(location=1) in vec4 aPos; layout(location=2) in vec4 aNorm; layout(location=3) in vec4 aHasard; layout(location=4) in float aLangue;
-uniform vec4 uMots[${NL}]; uniform vec2 uAtlas, uEcran; uniform int uFam; uniform float uCorps, uT, uAmb, uBat, uEcl, uPlonge, uAlpha, uVol, uLodE, uVent; uniform vec4 uC, uOrig, uDepart, uPl; uniform vec3 uRot, uRep; uniform sampler2D tElle;
+uniform vec4 uMots[${NL}]; uniform vec2 uAtlas, uEcran; uniform int uFam; uniform float uCorps, uT, uAmb, uBat, uEcl, uAlpha, uVol, uLodE, uVent, uNiv, uFront; uniform vec4 uC, uOrig, uDepart, uPl; uniform vec3 uRot, uRep; uniform sampler2D tElle;
 out vec2 vUV, vCoin; out vec4 vC; flat out float vK;
 vec3 tourne(vec3 p) { float a = uRot.x, b = uRot.y; p = vec3(p.x * cos(a) + p.z * sin(a), p.y, p.z * cos(a) - p.x * sin(a)); return vec3(p.x, p.y * cos(b) - p.z * sin(b), p.z * cos(b) + p.y * sin(b)); }
 float lireE(vec2 u, float k) { return textureLod(tElle, (vec2(mod(k, uPl.x), floor(k / uPl.x)) + u) / vec2(uPl.x, 4. / uPl.x), uLodE).r; }
@@ -191,6 +194,7 @@ void main() {
     float di = max(0., dot(nn, normalize(vec3(-.42, .62, .66)))), sp = pow(max(0., dot(nn, normalize(vec3(-.24, .35, .92)))), 26.), li = (c0.x * .8 + c0.y * .6 - uRot.z) / .22;
     vec3 c = mix(vec3(1., .42, .30), vec3(1., .80, .44), smoothstep(.10, .85, di)) * (.42 + .85 * di) + vec3(1., .93, .80) * sp * .85; c *= 1. + .45 * uBat + .55 * exp(-li * li);
     c *= .86 + .5 * pow(.5 + .5 * sin(uAmb * (.8 + aHasard.y * 2.) + aHasard.w * 60.), 10.); c = mix(c, vec3(1.25, .95, .55), min(1., uEcl * 1.4) * .6);
+    float he = aPos.y - uNiv, et = smoothstep(-.05, .05, he); c *= mix(1., .11, et); a *= mix(1., smoothstep(.22, .62, nn.z), et); c += vec3(1., .74, .40) * uFront * exp(-he * he * 90.);   // avant le code : la lumière monte
     vC = vec4(c, a); gl_Position = a < .004 ? vec4(2., 2., 2., 1.) : vec4((uC.xy + v.xy * uC.z * f) / uEcran * vec2(2., 2.), 0., 1.);
   } else {                                                           // elle : les mots descendent de la lune et la dessinent
     float du = 1.15 + .75 * aHasard.y, q = clamp((uT - aNorm.x + du) / du, 0., 1.), e = q * q * q * (q * (q * 6. - 15.) + 10.);
@@ -212,7 +216,7 @@ void main() {
 }`;
   // Le cœur de l'accueil, en vrai volume : on cherche, pour chaque point de l'écran, où le regard touche sa surface
   var FS_COEUR3D = ENTETE + `
-in vec2 vN; out vec4 o; uniform vec4 uC; uniform vec2 uEcran; uniform vec3 uRot; uniform float uBat, uAlpha, uDedans, uPx;
+in vec2 vN; out vec4 o; uniform vec4 uC; uniform vec2 uEcran; uniform vec3 uRot; uniform float uBat, uAlpha, uDedans, uPx, uNiv, uVeille;
 float F(vec3 p) { float z = p.y + .12, Y = p.z * p.z, X = p.x * p.x, a = X + 2.25 * Y + z * z - 1.; return a * a * a - z * z * z * (X + .1125 * Y); }
 vec3 G(vec3 p) { float z = p.y + .12, Y = p.z * p.z, X = p.x * p.x, a = X + 2.25 * Y + z * z - 1., b = 6. * a * a, z2 = z * z; return vec3(p.x * (b - 2. * z2 * z), b * z - 3. * z2 * (X + .1125 * Y), p.z * (2.25 * b - .225 * z2 * z)); }
 vec3 tourne(vec3 p) { float a = uRot.x, b = uRot.y; p = vec3(p.x * cos(a) + p.z * sin(a), p.y, p.z * cos(a) - p.x * sin(a)); return vec3(p.x, p.y * cos(b) - p.z * sin(b), p.z * cos(b) + p.y * sin(b)); }
@@ -226,11 +230,11 @@ void main() {
   else { for (int i = 0; i < 3; i++) { float e = pas * .3 * exp2(-float(i)); float g = F(a + d * (tm + e)), l = F(a + d * (tm - e)); if (g < m) { m = g; tm += e; } else if (l < m) { m = l; tm -= e; } } t = tm; al = clamp(1. - m / max(1e-4, length(G(a + d * t))) * uC.z * uPx * k, 0., 1.); if (al <= 0.) discard; }   // bord adouci
   vec3 p = a + d * t, n = normalize(tourne(G(p))), v = -vd, l = normalize(vec3(-.42, .62, .66)), hh = normalize(l + v); float nv = max(0., dot(n, v)), di = max(0., dot(n, l)), fr = pow(1. - nv, 3.), re = reflect(-v, n).y, lu = max(0., dot(n, normalize(vec3(.80, .52, .10))));
   vec3 col = vec3(.34, .014, .040) * (.20 + .95 * di) + vec3(.62, .05, .06) * pow(di, 3.) * .35;
-  col += vec3(1., .20, .10) * exp(-dot(p, p) * 1.15) * uDedans * (.35 + .65 * nv);                       // la lumière du dedans
+  col += vec3(1., .20, .10) * exp(-dot(p, p) * 1.15) * uDedans * (.35 + .65 * nv) * (1. - smoothstep(uNiv - .30, uNiv + .45, p.y));                       // la lumière du dedans
   col += mix(vec3(.24, .20, .48), vec3(.05, .05, .16), smoothstep(-.6, .25, re)) * (.10 + .90 * fr) * .85;   // le ciel et les nuages s'y reflètent
   col += vec3(.62, .70, 1.) * pow(lu, 2.) * fr * 1.5 + vec3(1., .42, .30) * fr * .22;
   float sp = max(0., dot(n, hh)); col += vec3(1., .90, .84) * (pow(sp, 170.) * .95 + pow(sp, 22.) * .16);
-  o = vec4(col, 1.) * al * uAlpha;
+  o = vec4(col * uVeille, 1.) * al * uAlpha;
 }`;
   // Points de lumière, anneaux et petits cœurs : tout part d'un seul coup
   var VS_LUEURS = ENTETE + `
@@ -333,7 +337,7 @@ void main() {
   }
 
   /* ---------- La place de chaque mot ---------- */
-  var motsCoeur, motsElle, CORPS_COEUR = 0.082, corpsElle;
+  var motsCoeur, motsElle, CORPS_COEUR = 0.082, corpsElle, niveau;
   function remplir(L, corps, rnd, poser) {                            // des mots au hasard, étirés d'un rien pour finir pile au bord
     var s = 0, l = []; while (true) { var k = rnd() < 0.3 ? 0 : 1 + Math.floor(rnd() * (NL - 1)), w = (larg[k] + ESPACE) * corps; if (l.length && s + w * 0.5 > L) break; l.push(k); s += w; if (s >= L) break; }
     var e = borne(L / s, 0.55, 1.25), q = (L - s * e) / 2; l.forEach(function (k) { var w = (larg[k] + ESPACE) * corps * e; poser(q + w / 2, e, k); q += w; });
@@ -358,7 +362,8 @@ void main() {
         });
       });
     }
-    motsCoeur = ranger(l);
+    motsCoeur = ranger(l); var ys = l.map(function (m) { return m.p[1]; }).sort(function (a, b) { return a - b; });
+    niveau = function (q) { return q <= 0 ? -1.5 : q >= 1 ? 1.6 : ys[Math.floor(q * ys.length)] + h * 0.5; };
   }
   function composerElle() {
     var E = M.elle, n = E.lignes.length, pas = (E.y1 - E.y0) / n, rnd = hasardDe(27), l = [], cx = P.elle.coeur[0], cy = P.elle.coeur[1]; corpsElle = pas / 1.2;
@@ -446,14 +451,17 @@ void main() {
     Z.cx = g + l / 2; Z.l = Math.min(l * 0.9, vh * 1.15); Z.px = Z.cx; Z.py = vh * 0.6;                     // le point fixe de la caméra
     Z.ecgX = et.left + et.width / 2; Z.ecgL = Math.min(et.width * 0.62, 380); Z.ecgA = borne(vh * 0.026, 12, 26); Z.ecgY = Math.max(et.bottom, fi.bottom) + Z.ecgA * 1.25;
     Z.haut = couche ? vh * 0.05 : Z.ecgY + Z.ecgA * 1.1; Z.pied = couche ? vh : pied.top; Z.aide = pied.top;
-    Z.luneR = Math.min(l * 0.105, vh * 0.062) * (couche ? 1.5 : 1); Z.luneX = couche ? vw - Z.luneR * 1.5 : Math.min(vw - Z.luneR * 1.75, Z.cx + vh * 0.42); Z.luneY = couche ? vh * 0.2 : Math.max(vh * 0.335, Z.haut + Z.luneR * 0.75);
+    Z.luneR = Math.min(l * 0.105, vh * 0.062) * (couche ? 1.5 : 1); Z.luneX = couche ? vw - Z.luneR * 1.5 : Math.min(vw - Z.luneR * 1.75, Z.cx + vh * 0.42); Z.luneFin = couche ? vh * 0.2 : Math.max(vh * 0.335, Z.haut + Z.luneR * 0.75);
     // Accueil
     Z.coeurE = Math.min(l * 0.29, vh * 0.152); Z.coeurY = couche ? vh * 0.46 : vh * 0.505;
+    if ($("verrou")) Z.monte = couche ? 0 : Math.max(0, Z.coeurY - ($("verrou").offsetTop + 26) / 2);      // de combien, quand le code est là
+    poserLune();
     var b = $("coeur").style; b.left = Z.cx + "px"; b.top = Z.coeurY + "px"; b.width = b.height = Z.coeurE * 2.5 + "px";
     if (!couche) { $("pour").style.top = $("titre").getBoundingClientRect().bottom - 2 + "px"; $("invite").style.top = Z.coeurY + Z.coeurE * 1.12 + vh * 0.055 + "px"; $("invite").style.bottom = ""; }
     else { $("pour").style.top = $("titre").getBoundingClientRect().bottom + "px"; $("invite").style.top = $("titre").getBoundingClientRect().bottom + 52 + "px"; }
     tracerCamera(); tailler();
   }
+  function poserLune() { Z.luneY = veille.place >= 1 ? Z.luneFin : Math.max(Z.luneR * 1.35, Z.luneFin - (Z.monte || 0) * (1 - soyeux(veille.place))); }
   function tailler() {
     if (!prog.final) return;
     var px = borne(window.devicePixelRatio || 1, 1.5, 3) * echelle, l = Math.max(2, Math.round(vw * px)), h = Math.max(2, Math.round(vh * px));
@@ -628,13 +636,15 @@ void main() {
   function accueil(S) {                                               // le cœur écrit, puis la plongée dedans
     var t = S.t, amb = S.amb; if (t >= 1.5) return;
     var bat = Math.max(0, S.batAcc), ec = t < 0.35 ? 0 : 2.6 * Math.pow(part(t, 0.35, 1.5), 1.35), zoom = t < 0.25 ? 1 - 0.07 * lisse(t / 0.25) : 0.93 * Math.exp(2.6 * Math.pow(part(t, 0.25, 1.4), 1.7)), al = 1 - lisse(part(t, 1.10, 1.45)), corps = 1 - lisse(part(t, 0.95, 1.25));
-    var y = Z.coeurY + (doux ? 0 : 4 * Math.sin(amb * 0.9)) * (1 - part(t, 0, 0.4)), R = Z.coeurE * zoom, rot = doux ? 0 : 0.36 * Math.sin(amb * 0.55) * (1 - lisse(part(t, 0, 0.7)));
+    var y = Z.coeurY - (Z.monte || 0) * (1 - soyeux(veille.place)) + (doux ? 0 : 4 * Math.sin(amb * 0.9)) * (1 - part(t, 0, 0.4)), R = Z.coeurE * zoom, rot = doux ? 0 : 0.36 * Math.sin(amb * 0.55) * (1 - lisse(part(t, 0, 0.7)));
     // le corps du cœur : verre rouge sombre, éclairé de l'intérieur
-    nL = 0; lueur(Z.cx, y, R * 3.2, 0, 1, 0.34, 0.22, (0.16 + 0.10 * bat) * corps, 0, 0); envoyerLueurs();
+    nL = 0; lueur(Z.cx, y, R * 3.2, 0, 1, 0.34, 0.22, (0.16 + 0.10 * bat) * corps * mix(0.35, 1, veille.plein), 0, 0);
+    var dc = (performance.now() - veille.coup) / 1000; if (dc < 1.8 && !doux) anneau(Z.cx, y, R * (1.15 + 1.5 * (1 - Math.exp(-dc * 1.9))), [1, 0.50, 0.44], 0.62 * Math.exp(-dc * 2.6), 1.7);      // l'onde de chaque chiffre
+    envoyerLueurs();
     var place = [Z.cx - vw / 2, vh / 2 - y, R, mix(4.4, 2.2, lisse(part(t, 0.3, 1.3)))], tour3 = [rot, doux ? 0 : 0.05 * Math.sin(amb * 0.41), -1.6 + (amb * 0.55) % 5.2];
-    if (corps > 0) { gl.useProgram(prog.coeur3d.p); gl.bindVertexArray(vao.vide); regler(prog.coeur3d, { uC: place, uEcran: [vw, vh], uRot: tour3, uBat: bat, uAlpha: corps, uDedans: 0.28 + 0.62 * bat + 1.6 * part(t, 0.4, 1.2), uPx: cibles.px }); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    if (corps > 0) { gl.useProgram(prog.coeur3d.p); gl.bindVertexArray(vao.vide); regler(prog.coeur3d, { uC: place, uEcran: [vw, vh], uRot: tour3, uBat: bat, uAlpha: corps, uDedans: 0.28 + 0.62 * bat + 1.6 * part(t, 0.4, 1.2), uPx: cibles.px, uNiv: veille.haut, uVeille: mix(0.62, 1, veille.plein) }); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.useProgram(prog.mots.p); gl.bindVertexArray(vao.coeur);
-    regler(prog.mots, { uFam: 0, tMots: [0, tex.mots], tElle: [1, tex.elle || tex.coeur], uMots: planche.u, uAtlas: planche.em, uAtlasPx: [planche.l, planche.h], uEcran: [vw, vh], uCorps: CORPS_COEUR, uAmb: amb, uBat: bat, uEcl: ec, uAlpha: al * S.montre, uC: place, uRot: tour3 });
+    regler(prog.mots, { uFam: 0, tMots: [0, tex.mots], tElle: [1, tex.elle || tex.coeur], uMots: planche.u, uAtlas: planche.em, uAtlasPx: [planche.l, planche.h], uEcran: [vw, vh], uCorps: CORPS_COEUR, uAmb: amb, uBat: bat, uEcl: ec, uAlpha: al * S.montre, uC: place, uRot: tour3, uNiv: veille.haut, uFront: veille.front });
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, motsCoeur.n);
   }
   function envoyerLueurs() { if (!nL) return; gl.useProgram(prog.lueurs.p); gl.bindVertexArray(vao.lueurs); gl.bindBuffer(gl.ARRAY_BUFFER, tampon.bl); gl.bufferSubData(gl.ARRAY_BUFFER, 0, tampon.lueurs, 0, nL * 12); regler(prog.lueurs, { uEcran: [vw, vh], tCoeur: [0, tex.coeur] }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nL); nL = 0; }
@@ -660,8 +670,8 @@ void main() {
       gl.bindVertexArray(vao.vide); if (i < 7) { gl.useProgram(prog.nuages.p); regler(prog.nuages, { tNuages: [0, tex.nuages], tNeb: [1, tex.neb], uTaille: [vw, vh] }); bancs(S, i, true); }
     }
     if (t < 1.5) {                                                    // les nuages de l'accueil
-      gl.useProgram(prog.nuages.p); gl.bindVertexArray(vao.vide); var q = part(t, 0.3, 1.25), z = Math.exp(2.2 * q * q), dy = q * q * vh * 0.9; regler(prog.nuages, { tNuages: [0, tex.nuages], tNeb: [1, tex.neb], uTaille: [vw, vh], uMerY: -2 });
-      if (q < 1) [[0.95, 0.735, 0.006, 0.85, 0.42], [1.35, 0.80, 0.012, 1, 0.80], [2.0, 0.88, 0.022, 1, 0.12]].forEach(function (b, j) { var w0 = vh * 1.1 * b[0] * z, f = 0.78 + 0.11 * j; regler(prog.nuages, { uBanc: [b[4] + S.amb * b[2] * 0.32, w0, vh * b[1] - 0.078 * w0 + dy, 0], uReg: [b[3] * (1 - q * q), 0.75, Z.luneX, Z.cx], uClair: [S.clair[0] * f, S.clair[1] * f, S.clair[2] * f], uOmbre: S.ombre, uFond: [0.045, 0.050, 0.140], uCC: [1, 0.42, 0.26], uCoeur: [Z.cx, vh * 0.76, Z.coeurE * 1.9, 0.17 + 0.16 * S.batAcc] }); gl.drawArrays(gl.TRIANGLES, 0, 3); });
+      gl.useProgram(prog.nuages.p); gl.bindVertexArray(vao.vide); var q = part(t, 0.3, 1.25), z = Math.exp(2.2 * q * q), dy = q * q * vh * 0.9 + (1 - soyeux(veille.place)) * vh * 0.09, nuit = mix(0.50, 1, veille.plein * 0.35 + 0.65 * soyeux(veille.place)); regler(prog.nuages, { tNuages: [0, tex.nuages], tNeb: [1, tex.neb], uTaille: [vw, vh], uMerY: -2 });
+      if (q < 1) [[0.95, 0.735, 0.006, 0.85, 0.42], [1.35, 0.80, 0.012, 1, 0.80], [2.0, 0.88, 0.022, 1, 0.12]].forEach(function (b, j) { var w0 = vh * 1.1 * b[0] * z, f = (0.78 + 0.11 * j) * nuit; regler(prog.nuages, { uBanc: [b[4] + S.amb * b[2] * 0.32, w0, vh * b[1] - 0.078 * w0 + dy, 0], uReg: [b[3] * (1 - q * q), 0.75, Z.luneX, Z.cx], uClair: [S.clair[0] * f, S.clair[1] * f, S.clair[2] * f], uOmbre: S.ombre, uFond: [0.045, 0.050, 0.140], uCC: [1, 0.42, 0.26], uCoeur: [Z.cx, vh * 0.76, Z.coeurE * 1.9, (0.17 + 0.16 * S.batAcc) * veille.place] }); gl.drawArrays(gl.TRIANGLES, 0, 3); });
       accueil(S);
     }
     nL = 0; if (t >= 1.2) { effets(S); tracer(S); } envoyerLueurs();
@@ -740,7 +750,7 @@ void main() {
 
   /* ---------- Déroulé ---------- */
   var etat = "charge", temps = 0, ambiance = 0, avant = 0, charge = false, apparu = 0, depart = 0;
-  function touchee() { if (etat !== "accueil" || !charge) return; preparerBoum(); jouer(doux ? T.eclat - 0.3 : 0); commencer(); }
+  function touchee() { if (etat !== "accueil" || !charge || !ouvert) return; preparerBoum(); jouer(doux ? T.eclat - 0.3 : 0); commencer(); }
   function commencer() {
     document.body.classList.remove("accueil", "fini", "zoome", "mots"); vue.libre = false; vol++; pres1 = null; proche = cible1 = 0; incl.x = incl.y = 0; ruban.k = -1; ruban.c = []; gerbes = [];
     if (doux) { temps = T.fin; return finir(); }
@@ -767,14 +777,24 @@ void main() {
     if (document.hidden) { if (!son.paused) { reprise = true; son.pause(); } } else if (reprise) { reprise = false; relancer(); }
   });
   function preparer(t, amb, dt) {
-    var S = scene(t, amb), b = pouls(amb / 1.15, 1.15, amb).b; S.dt = dt; S.montre = doux ? 1 : lisse(apparu / 1.4); S.batAcc = t > 0 ? Math.max(b * (1 - part(t, 0, 0.3)), 1.25 * lisse(t / 0.06) * Math.exp(-t * 3.2)) : b;
+    var S = scene(t, amb), b = pouls(amb / 1.15, 1.15, amb).b; S.dt = dt; S.montre = doux ? 1 : lisse(apparu / 1.4); var dc = (performance.now() - veille.coup) / 1000; S.batAcc = t > 0 ? Math.max(b * (1 - part(t, 0, 0.3)), 1.25 * lisse(t / 0.06) * Math.exp(-t * 3.2)) : Math.max(b * mix(0.22, 1, veille.place), dc < 3 ? 1.2 * lisse(dc / 0.05) * Math.exp(-dc * 3.4) : 0);
     if (!vue.libre && t > 0.95) { var d = Math.log(camera(t).h) - Math.log(camera(t - 0.04).h); S.vit = doux ? 0 : -borne(d * 0.30, -0.10, 0.10); } else S.vit = 0;
     S.trace = vue.libre ? (pres1 === "elle" ? 0 : 1) : S.fin ? 1 : lisse(part(t, 1.9, 2.5)); return S;
   }
+  function eveiller(dt) {                                             // avant le code, puis juste après : le cœur se remplit, et descend à sa place
+    var but = V.ferme ? V.part : 1, h = veille.haut, k = doux ? 1 : 1 - Math.exp(-dt * (but ? 4.2 : 7));
+    if (but > veille.part) veille.coup = performance.now(); veille.part = but;
+    veille.plein += (but - veille.plein) * k; veille.haut += (niveau(but) - veille.haut) * k; veille.front += (borne(Math.abs(veille.haut - h) / Math.max(dt, 0.004) * 1.5, 0, 1.1) - veille.front) * Math.min(1, dt * 14);
+    if (ouvert) veille.place = doux ? 1 : Math.min(1, veille.place + dt / (etat === "film" ? 0.45 : 1.7));
+    poserLune(); if (veille.place >= 1) { veille.plein = 1; veille.haut = 9; veille.front = 0; }
+  }
+  var tourne = false;
+  function lancer() { if (tourne) return; tourne = true; avant = performance.now(); requestAnimationFrame(boucle); }
   function boucle(m) {
+    if (etat === "fige") { tourne = false; return; }
     requestAnimationFrame(boucle);
     var repos = etat === "fini" && !doigts.size && m - geste > 12000 && !vue.libre && !survol; if (repos && (pair ^= 1)) return;   // au repos, une image sur deux : moins de batterie
-    var reel = (m - avant) / 1000 || 0, dt = Math.min(0.1, reel); avant = m; ambiance += dt; apparu += dt;
+    var reel = (m - avant) / 1000 || 0, dt = Math.min(0.1, reel); avant = m; ambiance += dt; apparu += dt; if (veille.place < 1) eveiller(dt);
     if (etat === "film") {
       var r = son && temps < 0.2 && m - depart < 1400 && entendu() === null ? 0.14 : 1, e = entendu(), ec = e === null ? 0 : e - temps;
       if (ec > 0.7) temps += ec;                                      // l'image a pris du retard : elle rejoint le son
@@ -849,12 +869,15 @@ void main() {
   /* ---------- Chargement : d'abord le cœur de l'accueil, puis toute la tour ---------- */
   function image(src) { return new Promise(function (ok, non) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { non(new Error(src)); }; i.src = src; }); }
   function avantDelai(p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]).catch(function () {}); }
-  function souffler() { return new Promise(function (ok) { setTimeout(ok, 24); }); }                       // entre deux étapes, la page répond
+  function souffler() {                                               // entre deux étapes, la page répond ; et on ne gêne pas le code en train d'être tapé
+    return new Promise(function (ok) { (function voir() { if (V.ferme && performance.now() - V.touche < 450) setTimeout(voir, 100); else setTimeout(ok, 24); })(); });
+  }
   function charger(noms, a) { return Promise.all(noms.map(function (n) { return image("images/" + n + ".webp").then(function (i) { images[n] = i; }, a ? function () { return image("images/" + n + ".webp?r=1").then(function (i) { images[n] = i; }); } : undefined); })); }
   function secours() {                                                // sans WebGL2 : l'image, les mots et le son
-    document.body.className = "secours"; ["finale"].forEach(function (i) { $(i).classList.add("visible"); }); if (son) addEventListener("click", function () { if (son.paused) relancer(); });
+    document.body.className = "secours pret" + (ouvert ? "" : " verrou"); $("finale").classList.add("visible"); if (son) addEventListener("click", function () { if (!V.ferme && son.paused) relancer(); });
   }
   function ouvrir() { charge = true; $("coeur").disabled = false; $("invite").textContent = C.invite; }
+  document.addEventListener("ouvert", function () { ouvert = true; document.body.classList.add("descend"); });      // le titre attend que le cœur soit passé
   if (!gl) { secours(); return; }
   var TOUTE = ["teintes", "musaraigne", "colibri", "hamster", "lapin", "chat", "lui", "elephant", "baleine", "elle"], tour = charger(TOUTE, true); tour.catch(function () {});
   var polices = document.fonts ? avantDelai(Promise.all([document.fonts.load('800 40px "Nunito"'), document.fonts.load('400 40px "Great Vibes"'), document.fonts.load('italic 600 40px "Cormorant Garamond"'), document.fonts.load('800 40px "Nunito"', LANGUES.join(""))]), 3500) : null;
@@ -864,7 +887,7 @@ void main() {
     toile.addEventListener("webglcontextlost", function (e) { e.preventDefault(); });
     toile.addEventListener("webglcontextrestored", function () { prog = {}; tex = {}; installer(); TOUTE.forEach(function (n) { if (images[n]) installerFigure(n); }); });
     addEventListener("resize", function () { var z = vue.libre; mesurer(); if (z) cadrer(); });
-    if (fige === null) { etat = "accueil"; avant = performance.now(); document.body.classList.add("pret"); requestAnimationFrame(boucle); }
+    if (fige === null || !ouvert) { etat = "accueil"; document.body.classList.add("pret"); lancer(); }
     return tour.then(function () { return TOUTE.reduce(function (p, n) { return p.then(souffler).then(function () { installerFigure(n); }); }, Promise.resolve()); });
   }).then(function () {
     window.MyHeart = {
@@ -872,6 +895,7 @@ void main() {
       etat: function () { return { etat: etat, t: temps, echelle: echelle, flottant: flottant, mots: [motsCoeur.n, motsElle.n], vue: vue, proche: proche, bpm: bpmVif, pres: pres1, Z: Z, erreur: gl.getError() }; }, coeurs: function () { var c = vue.libre ? vue : camera(temps), e = vh / c.h, r = {}; FIG.concat(["elle"]).forEach(function (id) { var k = coeurDe(id); r[id] = [Z.px + (k[0] - c.x) * e, Z.py - (k[1] - c.y) * e]; }); return r; }
     };
     if (fige === null && !doux) [12, 34.3, 42.2].reduce(function (p, t) { return p.then(souffler).then(function () { dessiner(preparer(t, ambiance, 0)); dessiner(preparer(0, ambiance, 0)); }); }, Promise.resolve()).then(ouvrir); else if (fige === null) ouvrir();   // chaque effet est essayé une fois, hors de sa vue : pas de saccade pendant le film
-    if (fige !== null) { document.body.classList.add("pret"); window.MyHeart.figer(fige); if (fige >= T.fin) { avant = performance.now(); requestAnimationFrame(boucle); } return; }
+    function montrer() { document.body.classList.add("pret"); veille.place = 1; eveiller(0); etat = "fige"; window.MyHeart.figer(fige); if (fige >= T.fin) lancer(); }
+    if (fige !== null) { if (ouvert) montrer(); else document.addEventListener("ouvert", montrer); }
   }).catch(function (e) { if (window.console) console.error(e); secours(); });
 })();

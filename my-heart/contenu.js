@@ -3,10 +3,16 @@
   TES TEXTES : c'est le seul fichier à modifier.
   ============================================================
   - Garde les guillemets "..." autour des textes.
-  - Après un changement, ouvre index.html et augmente le « ?v=1 » de contenu.js (?v=2, ?v=3…),
+  - Après un changement, ouvre index.html et augmente le « ?v=3 » de contenu.js (?v=4, ?v=5…),
     sinon son téléphone peut garder l'ancienne version quelques minutes.
 */
 window.COEUR = {
+  // ----- Le code à taper pour entrer -----
+  code: "1704",                                    // des chiffres seulement. "" = pas de code
+  codePhrase: "Quatre chiffres pour entrer dans mon cœur.",
+  indice: "Indice : ta date",                      // "" pour ne rien afficher
+  codeFaux: "Pas tout à fait… essaie encore.",
+
   // ----- L'accueil -----
   titre: "My heart",
   pour: "pour Qamary",

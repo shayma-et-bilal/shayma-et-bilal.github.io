@@ -1,4 +1,5 @@
 :root {
+  --haut-verrou: calc(27% + min(29vw, 19%));                          /* le code commence sous le cœur */
   --nuit: #0b0e22; --argent: #eef0fb; --or: #ecd3a1; --brume: #b9bfdc; --c: 236, 211, 161;
   --pied: calc(14px + env(safe-area-inset-bottom)); --haut: calc(max(50px, 6.6vh) + env(safe-area-inset-top));
   --script: "Great Vibes", "Snell Roundhand", "Segoe Script", cursive;
@@ -17,6 +18,7 @@ body.pret #ciel { opacity: 1; }
 /* ---------- Accueil ---------- */
 #accueil { position: fixed; inset: 0; z-index: 3; text-align: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .7s ease, visibility 0s .7s; }
 body.accueil.pret #accueil { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 1.6s ease .3s, visibility 0s; }
+body.accueil.pret.descend #accueil { transition-delay: 1.05s, 0s; }
 #titre { position: absolute; left: 0; right: 0; top: var(--haut); font: 400 clamp(3.6rem, min(20vw, 13vh), 8rem)/1.1 var(--script); color: var(--or); text-shadow: 0 0 34px rgba(236, 211, 161, .45); }
 #pour { position: absolute; left: 0; right: 0; font: italic 500 clamp(1.3rem, 3vh, 1.8rem)/1.2 var(--serif); }
 #coeur { position: absolute; padding: 0; border: 0; border-radius: 50%; background: none; transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; }
@@ -70,7 +72,8 @@ body.zoome #zoomer { background: rgba(11, 14, 34, .86); color: var(--or); paddin
 }
 
 /* Très vieux téléphone, sans la 3D : l'image et les mots */
-body.secours { background: var(--nuit) center / cover no-repeat url("images/fin.jpg"); }
+body.secours #ciel { display: none; }
+body.secours:not(.verrou) { background: var(--nuit) center / cover no-repeat url("images/fin.jpg"); }
 
 /* Zoomée : un voile de nuit derrière le texte, pour qu'il reste lisible */
 body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: calc(var(--haut) + 13.5rem); background: linear-gradient(rgba(9, 7, 30, .92) 0%, rgba(9, 7, 30, .80) 58%, rgba(9, 7, 30, 0) 100%); opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 1; }

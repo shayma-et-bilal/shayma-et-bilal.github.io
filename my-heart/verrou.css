@@ -1,0 +1,53 @@
+/* L'écran de code, le même que sur /ma-paix/ */
+body.verrou > :not(#verrou):not(#ciel) { opacity: 0 !important; visibility: hidden !important; }
+#verrou {
+  --vif: var(--or, #e8c1b8); --t: clamp(40px, min(8.6 * var(--h, 1vh), 17vw), 64px);   /* --h : un centième de la hauteur vraiment visible */
+  position: fixed; z-index: 5; left: 0; right: 0; top: var(--haut-verrou, 0); bottom: calc(10px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; animation: code-entre 1.2s ease backwards;
+}
+@keyframes code-entre { from { opacity: 0; transform: translateY(10px); } }
+.code-phrase { margin: 0; padding: 0 18px; font: italic 600 clamp(1.15rem, min(6.1vw, 3.9 * var(--h, 1vh)), 2.1rem)/1.15 "Cormorant Garamond", Georgia, serif; text-wrap: balance; }
+.code-indice { margin: 3px 0 0; min-height: 1.4em; font-size: .9rem; line-height: 1.4; opacity: .75; }
+.rate .code-indice { color: var(--vif); opacity: 1; }
+.code-voix { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Chaque chiffre tapé allume un petit cœur */
+.code-points { display: flex; gap: 15px; margin: clamp(6px, 1.7 * var(--h, 1vh), 18px) 0 clamp(8px, 2.1 * var(--h, 1vh), 22px); filter: drop-shadow(0 0 7px rgba(255, 92, 96, .55)); }
+.code-points i { position: relative; width: 19px; height: 18px; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+.code-points i::before, .code-points i::after { content: ""; position: absolute; inset: 0; background: center / contain no-repeat url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 23'><path d='M12 21C5 15.5 2 12 2 8.2 2 5.300 4.200 3.300 6.900 3.300c2 0 3.900 1.100 5.100 3.100 1.200-2 3.100-3.100 5.100-3.100C19.800 3.300 22 5.300 22 8.200c0 3.800-3 7.300-10 12.800z' fill='%230b0e22' fill-opacity='.35' stroke='%23ecd3a1' stroke-opacity='.7' stroke-width='1.500'/></svg>"); }
+.code-points i::after { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 23'><defs><radialGradient id='g' cx='.36' cy='.28' r='.8'><stop offset='0' stop-color='%23ffe3d2'/><stop offset='.35' stop-color='%23ff7a6e'/><stop offset='1' stop-color='%23e8323f'/></radialGradient></defs><path d='M12 21C5 15.5 2 12 2 8.2 2 5.300 4.200 3.300 6.900 3.300c2 0 3.900 1.100 5.100 3.100 1.200-2 3.100-3.100 5.100-3.100C19.800 3.300 22 5.300 22 8.200c0 3.800-3 7.300-10 12.800z' fill='url(%23g)'/></svg>"); opacity: 0; transition: opacity .35s ease; }
+.code-points i.plein { transform: scale(1.22); }
+.code-points i.plein::after { opacity: 1; }
+.faux .code-points { animation: code-faux .5s ease; }
+@keyframes code-faux { 15%, 55% { transform: translateX(-9px); } 35%, 75% { transform: translateX(9px); } }
+
+.code-clavier { display: grid; grid-template-columns: repeat(3, var(--t)); gap: clamp(3px, .9 * var(--h, 1vh), 10px) clamp(18px, 6.6vw, 32px); }
+.code-clavier button {
+  position: relative; width: var(--t); height: var(--t); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(13, 15, 42, .38); color: inherit;
+  box-shadow: inset 0 0 0 1px rgba(236, 211, 161, .30); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color .5s ease;
+}
+.code-clavier b { position: relative; font: italic 600 calc(var(--t) * .52)/1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.code-clavier svg { position: relative; }
+.code-clavier button::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffaf0, var(--vif) 72%); box-shadow: 0 0 28px rgba(236, 211, 161, .6); opacity: 0; transition: opacity .5s ease; }
+.code-clavier .appui { color: #231a0b; transition-duration: 0s; }
+.code-clavier .appui::before { opacity: 1; transition-duration: 0s; }
+.code-clavier .effacer { background: none; box-shadow: none; }
+.code-clavier svg { opacity: .8; }
+.code-clavier button:focus-visible { outline: 2px solid var(--vif); outline-offset: 2px; }
+@media (hover: hover) { .code-clavier button:hover { background: rgba(174, 182, 208, .16); } }
+
+/* C'est le bon code */
+.code-phrase, .code-indice, .code-clavier, .code-points { transition: opacity .45s ease, transform .45s ease; }
+.ouvre .code-phrase, .ouvre .code-indice, .ouvre .code-clavier { opacity: 0; transform: translateY(8px); pointer-events: none; }
+.ouvre .code-points i { animation: code-attend .7s ease-in-out infinite alternate; }
+@keyframes code-attend { to { transform: scale(1.5); } }
+.part .code-points { opacity: 0; }
+
+/* Téléphone à l'horizontale : le code à gauche, le cœur à droite */
+@media (orientation: landscape) and (max-height: 520px) {
+  #verrou { left: env(safe-area-inset-left); top: 0; bottom: 0; right: 50vw; }
+  .code-phrase { font-size: 1.3rem; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #verrou, .faux .code-points, .ouvre .code-points i { animation: none; }
+}
